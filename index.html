@@ -505,34 +505,49 @@ function showTab(tab) {
   document.getElementById('tab-tags').classList.toggle('active', tab === 'tags');
 }
 
-function showTagPost(postId) {
+// 게시물 상세로 이동하는 공통 처리
+function openPost(pageId) {
+  const target = document.getElementById(pageId);
+  if (!target) return;
   document.getElementById(currentPage).classList.remove('active');
-  const target = document.getElementById('page-' + postId);
-  if (target) { target.classList.add('active'); currentPage = 'page-' + postId; }
+  target.classList.add('active');
+  currentPage = pageId;
   window.scrollTo(0, 0);
+  // 방문 기록에 한 칸 추가 → 폰/브라우저 '뒤로 가기'가 이 페이지 안에서 작동하도록 함
+  history.pushState({ page: pageId }, '');
+}
+
+function showTagPost(postId) {
+  openPost('page-' + postId);
 }
 
 function showPost(postId) {
-  // 피드 숨기기
-  document.getElementById(currentPage).classList.remove('active');
-  // 대상 페이지 보이기
-  const target = document.getElementById('page-' + postId);
-  target.classList.add('active');
-  currentPage = 'page-' + postId;
-  // 스크롤 최상단
-  window.scrollTo(0, 0);
+  openPost('page-' + postId);
 }
 
-function goBack() {
-  // 현재 페이지 숨기기
+// 실제로 피드로 되돌리는 UI 처리 (기록 조작 없음)
+function revertToFeed() {
   document.getElementById(currentPage).classList.remove('active');
-  // 피드 보이기
   document.getElementById('page-feed').classList.add('active');
   currentPage = 'page-feed';
   window.scrollTo(0, 0);
   // 탭 상태 복원
   showTab(currentTab);
 }
+
+function goBack() {
+  // '피드로 돌아가기' 버튼: 기록을 한 칸 되돌리면 아래 popstate가 실제 화면을 바꿔줌
+  if (currentPage !== 'page-feed') {
+    history.back();
+  }
+}
+
+// 폰 자체의 뒤로 가기 버튼(또는 브라우저 뒤로 가기)이 눌렸을 때
+window.addEventListener('popstate', () => {
+  if (currentPage !== 'page-feed') {
+    revertToFeed();
+  }
+});
 
 // 터치 이벤트 패스스루 (onclick과 동일하게 동작)
 document.addEventListener('touchstart', function(){}, {passive: true});
